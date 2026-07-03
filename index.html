@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, shrink-to-fit=no">
+  <title>Excel Tarzı Gider Takip (Açıklamalı)</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Calibri, Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: #e5e7eb;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .excel-container {
+      width: 100%;
+      max-width: 1200px;
+      background: white;
+      border: 1px solid #b0b7c4;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .toolbar {
+      background: #f0f2f5;
+      border-bottom: 1px solid #c6c9ce;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+    }
+
+    .month-navigation {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: white;
+      border: 1px solid #9aa1ae;
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+
+    .month-navigation button {
+      background: #e9ecef;
+      border: 1px solid #adb5bd;
+      color: #1e293b;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      padding: 4px 12px;
+      border-radius: 3px;
+      transition: 0.15s;
+    }
+
+    .month-navigation button:hover {
+      background: #d3d9e2;
+    }
+
+    #currentMonthLabel {
+      font-weight: 700;
+      font-size: 1rem;
+      min-width: 130px;
+      text-align: center;
+      color: #0b1c2e;
+    }
+
+    .summary-bar {
+      display: flex;
+      gap: 20px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #1f2937;
+      background: white;
+      padding: 6px 18px;
+      border: 1px solid #b9bfc7;
+      border-radius: 4px;
+      flex-wrap: wrap;
+    }
+
+    .summary-bar span {
+      white-space: nowrap;
+    }
+
+    .table-outer {
+      overflow-x: auto;
+      padding: 6px 8px 12px 8px;
+      background: #ffffff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: auto;
+      min-width: 850px;
+      border: 1px solid #b0b7c4;
+      background: white;
+    }
+
+    th {
+      background: #e2e6ec;
+      color: #1e293b;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 10px 10px;
+      text-align: left;
+      border: 1px solid #b0b7c4;
+      border-bottom: 2px solid #9aa1ae;
+      white-space: nowrap;
+    }
+
+    td {
+      border: 1px solid #c9cdd4;
+      padding: 8px 10px;
+      vertical-align: top;
+      background: white;
+      color: #111827;
+      font-size: 0.85rem;
+    }
+
+    .day-cell {
+      font-weight: 700;
+      background: #f8fafc;
+      text-align: center;
+      width: 55px;
+      color: #0f172a;
+      border-right: 2px solid #b0b7c4;
+    }
+
+    .expense-cell {
+      background: #ffffff;
+    }
+
+    .action-cell {
+      text-align: center;
+      width: 160px;
+      background: #fdfdfd;
+    }
+
+    .expense-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .expense-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .expense-desc {
+      font-weight: 600;
+      color: #1e293b;
+      margin-right: 6px;
+      max-width: 120px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: #e9eef3;
+      padding: 1px 8px;
+      border-radius: 12px;
+    }
+
+    .expense-amount {
+      font-weight: 700;
+      color: #b91c1c;
+      margin-right: 6px;
+    }
+
+    .expense-method {
+      background: #dbeafe;
+      color: #1e40af;
+      padding: 2px 9px;
+      border-radius: 12px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: capitalize;
+      border: 1px solid #93c5fd;
+    }
+
+    .expense-method.nakit {
+      background: #fef9c3;
+      color: #854d0e;
+      border-color: #fde047;
+    }
+
+    .delete-expense {
+      background: none;
+      border: none;
+      color: #9ca3af;
+      cursor: pointer;
+      font-size: 1rem;
+      margin-left: auto;
+      padding: 0 5px;
+      border-radius: 4px;
+      font-weight: bold;
+      transition: 0.2s;
+    }
+
+    .delete-expense:hover {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .total-day-badge {
+      font-weight: 700;
+      background: #e9eef3;
+      padding: 2px 10px;
+      border-radius: 14px;
+      font-size: 0.75rem;
+      border: 1px solid #cbd5e1;
+      display: inline-block;
+      margin-top: 4px;
+    }
+
+    .inline-add-area {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-start;
+      margin-top: 2px;
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .inline-add-area input, .inline-add-area select {
+      border: 1px solid #b0b7c4;
+      border-radius: 3px;
+      padding: 5px 7px;
+      font-size: 0.75rem;
+      background: white;
+    }
+
+    .desc-input {
+      width: 95px;
+    }
+    .amount-input {
+      width: 80px;
+    }
+    .method-select {
+      width: 70px;
+    }
+
+    .quick-add-btn {
+      background: #d1d5db;
+      border: 1px solid #9ca3af;
+      border-radius: 4px;
+      padding: 5px 9px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.7rem;
+      background: white;
+    }
+
+    .quick-add-btn:hover {
+      background: #e5e7eb;
+    }
+
+    .empty-message {
+      color: #9ca3af;
+      font-style: italic;
+      font-size: 0.8rem;
+    }
+
+    @media (max-width: 700px) {
+      .toolbar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="excel-container">
+  <div class="toolbar">
+    <div class="month-navigation">
+      <button id="prevMonthBtn">◀ Önceki Ay</button>
+      <span id="currentMonthLabel">Temmuz 2026</span>
+      <button id="nextMonthBtn">Sonraki Ay ▶</button>
+    </div>
+    <div class="summary-bar">
+      <span>📊 Toplam: <strong id="monthlyTotal">0,00 ₺</strong></span>
+      <span>💳 Kart: <strong id="cardTotal">0,00 ₺</strong></span>
+      <span>💵 Nakit: <strong id="cashTotal">0,00 ₺</strong></span>
+    </div>
+  </div>
+
+  <div class="table-outer">
+    <table id="excelTable">
+      <thead>
+      <tr>
+        <th style="width: 55px;">Gün</th>
+        <th>Gider Kalemleri (Açıklama | Tutar | Yöntem)</th>
+        <th style="text-align: center; width: 170px;">Hızlı Ekle (Açıklamalı)</th>
+      </tr>
+      </thead>
+      <tbody id="tableBody">
+      <!-- Dinamik oluşturulacak -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const STORAGE_KEY = 'excel_expense_with_desc_v3';
+    let currentDate = new Date();
+    let allData = {};
+
+    // ---- Tarih ----
+    function getMonthKey(year, month) {
+      return `${year}-${month}`;
+    }
+    function getCurrentMonthKey() {
+      return getMonthKey(currentDate.getFullYear(), currentDate.getMonth() + 1);
+    }
+    function getDaysInMonth(year, month) {
+      return new Date(year, month, 0).getDate();
+    }
+
+    // ---- Veri ----
+    function loadData() {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      allData = stored ? JSON.parse(stored) : {};
+    }
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
+    }
+    function getMonthData(monthKey) {
+      return allData[monthKey] || {};
+    }
+    function setMonthData(monthKey, data) {
+      allData[monthKey] = data;
+      saveData();
+    }
+    function getDayExpenses(monthKey, day) {
+      return getMonthData(monthKey)[day] || [];
+    }
+    function setDayExpenses(monthKey, day, expenses) {
+      const monthData = getMonthData(monthKey);
+      if (expenses.length === 0) delete monthData[day];
+      else monthData[day] = expenses;
+      setMonthData(monthKey, monthData);
+    }
+
+    // Yeni gider yapısı: { description, amount, method }
+    function addExpense(monthKey, day, description, amount, method) {
+      const expenses = getDayExpenses(monthKey, day);
+      expenses.push({ description: description.trim() || "Genel", amount, method });
+      setDayExpenses(monthKey, day, expenses);
+    }
+
+    function deleteExpense(monthKey, day, index) {
+      const expenses = getDayExpenses(monthKey, day);
+      if (index >= 0 && index < expenses.length) {
+        expenses.splice(index, 1);
+        setDayExpenses(monthKey, day, expenses);
+      }
+    }
+
+    function calculateTotals(monthKey) {
+      const monthData = getMonthData(monthKey);
+      let total = 0, card = 0, cash = 0;
+      Object.values(monthData).forEach(arr => {
+        arr.forEach(exp => {
+          total += exp.amount;
+          if (exp.method === 'kart') card += exp.amount;
+          else if (exp.method === 'nakit') cash += exp.amount;
+        });
+      });
+      return { total, card, cash };
+    }
+
+    // ---- Render ----
+    function renderTable() {
+      const monthKey = getCurrentMonthKey();
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth() + 1;
+      const days = getDaysInMonth(year, month);
+
+      const monthNames = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran",
+                          "Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+      document.getElementById('currentMonthLabel').textContent = `${monthNames[month-1]} ${year}`;
+
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+      const monthData = getMonthData(monthKey);
+
+      for (let day = 1; day <= days; day++) {
+        const expenses = monthData[day] || [];
+        const tr = document.createElement('tr');
+
+        // Gün
+        const tdDay = document.createElement('td');
+        tdDay.className = 'day-cell';
+        tdDay.textContent = day;
+
+        // Gider listesi
+        const tdExpense = document.createElement('td');
+        tdExpense.className = 'expense-cell';
+
+        if (expenses.length === 0) {
+          tdExpense.innerHTML = '<span class="empty-message">—</span>';
+        } else {
+          const ul = document.createElement('ul');
+          ul.className = 'expense-list';
+          let daySum = 0;
+          expenses.forEach((exp, idx) => {
+            daySum += exp.amount;
+            const li = document.createElement('li');
+            li.className = 'expense-row';
+            const methodClass = exp.method === 'nakit' ? 'nakit' : '';
+            li.innerHTML = `
+              <span class="expense-desc" title="${exp.description.replace(/"/g, '&quot;')}">📌 ${exp.description}</span>
+              <span class="expense-amount">${exp.amount.toFixed(2)} ₺</span>
+              <span class="expense-method ${methodClass}">${exp.method}</span>
+              <button class="delete-expense" data-day="${day}" data-index="${idx}">✕</button>
+            `;
+            ul.appendChild(li);
+          });
+          const totalSpan = document.createElement('span');
+          totalSpan.className = 'total-day-badge';
+          totalSpan.textContent = `Σ ${daySum.toFixed(2)} ₺`;
+          tdExpense.appendChild(ul);
+          tdExpense.appendChild(totalSpan);
+        }
+
+        // Hızlı ekleme hücresi (açıklama dahil)
+        const tdAction = document.createElement('td');
+        tdAction.className = 'action-cell';
+        tdAction.innerHTML = `
+          <div class="inline-add-area" data-day="${day}">
+            <div class="inline-row">
+              <input type="text" placeholder="Açıklama" class="desc-input" maxlength="25">
+              <input type="number" step="any" min="0" placeholder="Tutar" class="amount-input">
+            </div>
+            <div class="inline-row">
+              <select class="method-select">
+                <option value="kart">Kart</option>
+                <option value="nakit">Nakit</option>
+              </select>
+              <button class="quick-add-btn" type="button">➕ Ekle</button>
+            </div>
+          </div>
+        `;
+
+        tr.appendChild(tdDay);
+        tr.appendChild(tdExpense);
+        tr.appendChild(tdAction);
+        tbody.appendChild(tr);
+      }
+
+      // Silme event
+      document.querySelectorAll('.delete-expense').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const day = parseInt(this.dataset.day);
+          const index = parseInt(this.dataset.index);
+          deleteExpense(monthKey, day, index);
+          renderAll();
+        });
+      });
+
+      // Ekleme event
+      document.querySelectorAll('.quick-add-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+          const container = this.closest('.inline-add-area');
+          const day = parseInt(container.dataset.day);
+          const descInput = container.querySelector('.desc-input');
+          const amountInput = container.querySelector('.amount-input');
+          const methodSelect = container.querySelector('.method-select');
+
+          const description = descInput.value.trim();
+          if (description === '') {
+            alert('Lütfen bir açıklama girin (örn: Market, Fatura).');
+            return;
+          }
+          const amountRaw = amountInput.value.trim().replace(',', '.');
+          if (amountRaw === '') {
+            alert('Tutar giriniz.');
+            return;
+          }
+          const amount = parseFloat(amountRaw);
+          if (isNaN(amount) || amount <= 0) {
+            alert('Geçerli pozitif tutar girin.');
+            return;
+          }
+          const method = methodSelect.value;
+          addExpense(monthKey, day, description, amount, method);
+          descInput.value = '';
+          amountInput.value = '';
+          renderAll();
+        });
+      });
+
+      updateSummary();
+    }
+
+    function updateSummary() {
+      const { total, card, cash } = calculateTotals(getCurrentMonthKey());
+      document.getElementById('monthlyTotal').textContent = `${total.toFixed(2)} ₺`;
+      document.getElementById('cardTotal').textContent = `${card.toFixed(2)} ₺`;
+      document.getElementById('cashTotal').textContent = `${cash.toFixed(2)} ₺`;
+    }
+
+    function renderAll() {
+      renderTable();
+    }
+
+    function changeMonth(delta) {
+      currentDate.setMonth(currentDate.getMonth() + delta);
+      renderAll();
+    }
+
+    document.getElementById('prevMonthBtn').addEventListener('click', () => changeMonth(-1));
+    document.getElementById('nextMonthBtn').addEventListener('click', () => changeMonth(1));
+
+    loadData();
+    renderAll();
+  })();
+</script>
+</body>
+</html>
